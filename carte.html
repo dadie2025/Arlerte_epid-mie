@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carte des Communes — Santé Abidjan</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --rouge:       #DC2626;
+            --rouge-bg:    #FEF2F2;
+            --rouge-bord:  #FECACA;
+            --orange:      #EA580C;
+            --orange-bg:   #FFF7ED;
+            --orange-bord: #FED7AA;
+            --vert:        #16A34A;
+            --vert-bg:     #F0FDF4;
+            --vert-bord:   #BBF7D0;
+            --primaire:    #0F4C81;
+            --primaire-lt: #1D6FAB;
+            --accent:      #0EA5E9;
+            --accent-bg:   #F0F9FF;
+            --accent-bord: #BAE6FD;
+            --texte:       #0F172A;
+            --texte-2:     #475569;
+            --texte-3:     #94A3B8;
+            --border:      #E2E8F0;
+            --bg:          #F8FAFC;
+            --blanc:       #FFFFFF;
+            --shadow-sm:   0 1px 3px rgba(0,0,0,0.08);
+            --shadow-md:   0 4px 16px rgba(0,0,0,0.1);
+            --shadow-lg:   0 10px 40px rgba(0,0,0,0.13);
+            --sidebar-w:   320px;
+        }
+
+        html, body { height: 100%; overflow: hidden; font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg); color: var(--texte); }
+
+        /* ===== NAVBAR ===== */
+        .navbar { position: fixed; top: 0; left: 0; right: 0; z-index: 1000; height: 64px; background: var(--blanc); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 1.5rem; box-shadow: var(--shadow-sm); }
+        .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+        .logo-icon { width: 36px; height: 36px; border-radius: 9px; background: var(--primaire); display: flex; align-items: center; justify-content: center; color: white; font-size: 15px; }
+        .logo-text { font-weight: 800; font-size: 1.05rem; color: var(--texte); }
+        .logo-text span { color: var(--primaire); }
+        .nav-menu { display: flex; list-style: none; gap: 0.2rem; align-items: center; }
+        .nav-menu a { display: flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 8px; text-decoration: none; font-size: 0.83rem; font-weight: 500; color: var(--texte-2); transition: all 0.2s; }
+        .nav-menu a:hover { color: var(--primaire); background: var(--accent-bg); }
+        .nav-menu a.active { color: var(--primaire); font-weight: 700; }
+        .hamburger { display: none; flex-direction: column; cursor: pointer; gap: 5px; }
+        .hamburger span { display: block; width: 22px; height: 2px; background: var(--texte); border-radius: 2px; }
+
+        /* ===== LAYOUT ===== */
+        .app-layout { display: flex; height: calc(100vh - 64px); margin-top: 64px; }
+
+        /* ===== SIDEBAR ===== */
+        .sidebar { width: var(--sidebar-w); flex-shrink: 0; background: var(--blanc); border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; z-index: 100; }
+        .sidebar-header { padding: 1.25rem 1.25rem 1rem; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+        .sidebar-header h2 { font-weight: 800; font-size: 0.95rem; color: var(--texte); margin-bottom: 0.9rem; display: flex; align-items: center; gap: 7px; }
+        .sidebar-header h2 i { color: var(--primaire); }
+        .mini-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 0.5rem; }
+        .mini-stat { border-radius: 10px; padding: 0.65rem 0.5rem; text-align: center; border: 1px solid; }
+        .mini-stat.rouge { background: var(--rouge-bg); border-color: var(--rouge-bord); }
+        .mini-stat.orange { background: var(--orange-bg); border-color: var(--orange-bord); }
+        .mini-stat.vert { background: var(--vert-bg); border-color: var(--vert-bord); }
+        .mini-stat-num { font-weight: 800; font-size: 1.5rem; }
+        .mini-stat.rouge .mini-stat-num { color: var(--rouge); }
+        .mini-stat.orange .mini-stat-num { color: var(--orange); }
+        .mini-stat.vert .mini-stat-num { color: var(--vert); }
+        .mini-stat-label { font-size: 0.65rem; font-weight: 600; margin-top: 1px; text-transform: uppercase; letter-spacing: 0.04em; }
+        .mini-stat.rouge .mini-stat-label { color: var(--rouge); }
+        .mini-stat.orange .mini-stat-label { color: var(--orange); }
+        .mini-stat.vert .mini-stat-label { color: var(--vert); }
+
+        .search-box { padding: 0.75rem 1.25rem; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+        .search-wrap { display: flex; align-items: center; gap: 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; transition: border-color 0.2s; }
+        .search-wrap:focus-within { border-color: var(--primaire); background: white; }
+        .search-wrap i { color: var(--texte-3); font-size: 0.82rem; }
+        .search-wrap input { background: none; border: none; outline: none; color: var(--texte); font-size: 0.83rem; font-family: 'Plus Jakarta Sans', sans-serif; width: 100%; }
+        .search-wrap input::placeholder { color: var(--texte-3); }
+
+        .commune-list { flex: 1; overflow-y: auto; padding: 0.6rem; }
+        .commune-list::-webkit-scrollbar { width: 4px; }
+        .commune-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+        .commune-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; margin-bottom: 3px; cursor: pointer; transition: all 0.2s; border: 1px solid transparent; }
+        .commune-item:hover { background: var(--bg); border-color: var(--border); }
+        .commune-item.active-commune { background: var(--accent-bg); border-color: var(--accent-bord); }
+        .c-dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
+        .c-dot.rouge { background: var(--rouge); box-shadow: 0 0 0 3px rgba(220,38,38,0.15); }
+        .c-dot.orange { background: var(--orange); box-shadow: 0 0 0 3px rgba(234,88,12,0.15); }
+        .c-dot.vert { background: var(--vert); box-shadow: 0 0 0 3px rgba(22,163,74,0.15); }
+        .c-info { flex: 1; min-width: 0; }
+        .c-name { font-weight: 600; font-size: 0.86rem; color: var(--texte); }
+        .c-cas { font-size: 0.72rem; color: var(--texte-3); margin-top: 1px; }
+        .c-badge { font-size: 0.65rem; font-weight: 700; padding: 2px 7px; border-radius: 20px; flex-shrink: 0; }
+        .c-badge.rouge { background: var(--rouge-bg); color: var(--rouge); border: 1px solid var(--rouge-bord); }
+        .c-badge.orange { background: var(--orange-bg); color: var(--orange); border: 1px solid var(--orange-bord); }
+        .c-badge.vert { background: var(--vert-bg); color: var(--vert); border: 1px solid var(--vert-bord); }
+
+        /* ===== SIDEBAR FOOTER - BOUTON SURVEILLANCE ===== */
+        .sidebar-footer { padding: 1rem 1.25rem; border-top: 1px solid var(--border); flex-shrink: 0; }
+
+        .btn-surv {
+            width: 100%; padding: 13px; border-radius: 11px;
+            background: var(--primaire); border: none;
+            color: white; font-size: 0.85rem; font-weight: 700;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 9px;
+            transition: all 0.3s;
+            box-shadow: 0 4px 14px rgba(15,76,129,0.3);
+            position: relative; overflow: hidden;
+        }
+        .btn-surv::before {
+            content: ''; position: absolute; inset: 0;
+            background: rgba(255,255,255,0.1);
+            transform: translateX(-100%);
+            transition: transform 0.4s;
+        }
+        .btn-surv:hover::before { transform: translateX(0); }
+        .btn-surv:hover { background: var(--primaire-lt); box-shadow: 0 6px 20px rgba(15,76,129,0.4); transform: translateY(-1px); }
+        .btn-surv.active { background: var(--rouge); box-shadow: 0 4px 14px rgba(220,38,38,0.35); animation: pulse-btn 2s infinite; }
+        .btn-surv.active:hover { background: #b91c1c; transform: translateY(-1px); }
+        @keyframes pulse-btn {
+            0%,100% { box-shadow: 0 4px 14px rgba(220,38,38,0.35); }
+            50% { box-shadow: 0 4px 24px rgba(220,38,38,0.6); }
+        }
+
+        .surv-status {
+            display: flex; align-items: center; justify-content: center;
+            gap: 6px; margin-top: 8px;
+            font-size: 0.73rem; color: var(--texte-3);
+        }
+        .surv-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--texte-3); transition: background 0.3s; }
+        .surv-dot.on { background: var(--vert); animation: blink-dot 1.4s infinite; }
+        @keyframes blink-dot { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.7)} }
+
+        /* ===== MAP ===== */
+        .map-wrap { flex: 1; position: relative; }
+        #map { width: 100%; height: 100%; }
+
+        /* Leaflet popups */
+        .leaflet-popup-content-wrapper { background: var(--blanc) !important; border: 1px solid var(--border) !important; border-radius: 14px !important; box-shadow: var(--shadow-lg) !important; color: var(--texte) !important; }
+        .leaflet-popup-tip { background: var(--blanc) !important; }
+        .leaflet-popup-content { margin: 14px 16px !important; }
+        .popup-title { font-weight: 800; font-size: 1rem; color: var(--texte); margin-bottom: 8px; }
+        .popup-badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 0.72rem; font-weight: 700; margin-bottom: 10px; }
+        .popup-badge.rouge { background: var(--rouge-bg); color: var(--rouge); border: 1px solid var(--rouge-bord); }
+        .popup-badge.orange { background: var(--orange-bg); color: var(--orange); border: 1px solid var(--orange-bord); }
+        .popup-badge.vert { background: var(--vert-bg); color: var(--vert); border: 1px solid var(--vert-bord); }
+        .popup-row { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 0.82rem; }
+        .popup-row .lbl { color: var(--texte-3); }
+        .popup-row .val { font-weight: 600; color: var(--texte); }
+        .popup-date { font-size: 0.7rem; color: var(--texte-3); margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border); }
+
+        /* Map controls */
+        .map-controls { position: absolute; top: 14px; right: 14px; z-index: 500; display: flex; flex-direction: column; gap: 6px; }
+        .map-ctrl-btn { width: 36px; height: 36px; border-radius: 9px; background: var(--blanc); border: 1px solid var(--border); color: var(--texte-2); font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; box-shadow: var(--shadow-sm); }
+        .map-ctrl-btn:hover { background: var(--accent-bg); border-color: var(--accent-bord); color: var(--primaire); }
+
+        /* Légende */
+        .map-legend { position: absolute; bottom: 14px; left: 14px; z-index: 500; background: var(--blanc); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; box-shadow: var(--shadow-md); }
+        .map-legend h4 { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--texte-3); margin-bottom: 9px; font-weight: 700; }
+        .leg-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-size: 0.78rem; color: var(--texte-2); font-weight: 500; }
+        .leg-row:last-child { margin-bottom: 0; }
+        .leg-dot { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; }
+
+        /* =====================================================
+           ===== SYSTÈME D'ALERTE PROXIMITÉ COMPLET ==========
+           ===================================================== */
+
+        /* --- Overlay sombre qui couvre tout l'écran --- */
+        .danger-overlay {
+            position: fixed; inset: 0; z-index: 4000;
+            background: rgba(220, 38, 38, 0.08);
+            pointer-events: none;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.4s, visibility 0s 0.4s;
+        }
+        .danger-overlay.show {
+            opacity: 1;
+            visibility: visible;
+            transition: opacity 0.4s, visibility 0s 0s;
+            animation: flash-border 1.5s ease-in-out infinite;
+        }
+        @keyframes flash-border {
+            0%,100% { box-shadow: inset 0 0 0 0px rgba(220,38,38,0); }
+            50%      { box-shadow: inset 0 0 0 6px rgba(220,38,38,0.5); }
+        }
+
+        /* --- Toast principal d'alerte (bas de l'écran) --- */
+        .alerte-toast {
+            position: fixed;
+            bottom: -300px;       /* Complètement hors écran par défaut */
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 5000;
+            width: 420px;
+            max-width: calc(100vw - 2rem);
+            background: var(--blanc);
+            border-radius: 18px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.18), 0 6px 20px rgba(220,38,38,0.15);
+            overflow: hidden;
+            visibility: hidden;   /* Invisible ET ne prend pas de place */
+            transition: bottom 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), visibility 0s 0.5s;
+        }
+        /* S'affiche UNIQUEMENT quand le GPS détecte une zone proche */
+        .alerte-toast.show {
+            bottom: 24px;
+            visibility: visible;
+            transition: bottom 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), visibility 0s 0s;
+        }
+
+        /* Barre colorée en haut selon le niveau */
+        .toast-barre {
+            height: 5px;
+            background: linear-gradient(90deg, var(--rouge), #f87171);
+        }
+        .alerte-toast.niveau-orange .toast-barre {
+            background: linear-gradient(90deg, var(--orange), #fb923c);
+        }
+
+        .toast-body {
+            padding: 1.25rem 1.25rem 0.75rem;
+            display: flex; align-items: flex-start; gap: 14px;
+        }
+
+        /* Icône animée */
+        .toast-icone {
+            width: 52px; height: 52px;
+            border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem;
+            flex-shrink: 0;
+            position: relative;
+        }
+        .alerte-toast .toast-icone { background: var(--rouge-bg); color: var(--rouge); }
+        .alerte-toast.niveau-orange .toast-icone { background: var(--orange-bg); color: var(--orange); }
+
+        .toast-icone::after {
+            content: '';
+            position: absolute; inset: -6px;
+            border-radius: 20px;
+            border: 2px solid;
+            opacity: 0;
+            animation: ripple-icon 2s ease-out infinite;
+        }
+        .alerte-toast .toast-icone::after { border-color: var(--rouge); }
+        .alerte-toast.niveau-orange .toast-icone::after { border-color: var(--orange); }
+        @keyframes ripple-icon {
+            0% { inset: -4px; opacity: 0.6; }
+            100% { inset: -18px; opacity: 0; }
+        }
+
+        .toast-contenu { flex: 1; min-width: 0; }
+
+        .toast-niveau {
+            display: inline-flex; align-items: center; gap: 5px;
+            font-size: 0.68rem; font-weight: 800;
+            text-transform: uppercase; letter-spacing: 0.08em;
+            padding: 2px 8px; border-radius: 20px;
+            margin-bottom: 6px;
+        }
+        .alerte-toast .toast-niveau { background: var(--rouge-bg); color: var(--rouge); border: 1px solid var(--rouge-bord); }
+        .alerte-toast.niveau-orange .toast-niveau { background: var(--orange-bg); color: var(--orange); border: 1px solid var(--orange-bord); }
+
+        .toast-titre {
+            font-weight: 800; font-size: 1rem;
+            color: var(--texte); margin-bottom: 4px; line-height: 1.3;
+        }
+        .toast-desc { font-size: 0.82rem; color: var(--texte-2); line-height: 1.5; }
+
+        /* Barre de distance */
+        .toast-distance {
+            margin: 1rem 1.25rem 0;
+            background: var(--bg);
+            border-radius: 10px;
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            display: flex; align-items: center; gap: 12px;
+        }
+        .dist-icon { font-size: 1rem; }
+        .alerte-toast .dist-icon { color: var(--rouge); }
+        .alerte-toast.niveau-orange .dist-icon { color: var(--orange); }
+        .dist-info { flex: 1; }
+        .dist-label { font-size: 0.7rem; color: var(--texte-3); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
+        .dist-valeur { font-size: 1.1rem; font-weight: 800; color: var(--texte); }
+
+        /* Barre de progression distance */
+        .dist-barre-wrap { flex: 1; }
+        .dist-barre-bg { height: 6px; background: var(--border); border-radius: 10px; overflow: hidden; }
+        .dist-barre-fill {
+            height: 100%; border-radius: 10px;
+            background: linear-gradient(90deg, var(--rouge), #f87171);
+            transition: width 0.5s ease;
+        }
+        .alerte-toast.niveau-orange .dist-barre-fill { background: linear-gradient(90deg, var(--orange), #fb923c); }
+
+        /* Actions */
+        .toast-actions {
+            display: flex; gap: 8px;
+            padding: 0.75rem 1.25rem 1.25rem;
+        }
+        .toast-btn-voir {
+            flex: 1; padding: 10px; border-radius: 9px;
+            background: var(--primaire); border: none;
+            color: white; font-size: 0.82rem; font-weight: 700;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .toast-btn-voir:hover { background: var(--primaire-lt); transform: translateY(-1px); }
+        .toast-btn-fermer {
+            padding: 10px 14px; border-radius: 9px;
+            background: var(--bg); border: 1.5px solid var(--border);
+            color: var(--texte-2); font-size: 0.82rem; font-weight: 600;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .toast-btn-fermer:hover { background: var(--border); }
+
+        /* --- Indicateur GPS coin bas-droit de la carte --- */
+        .gps-indicator {
+            position: absolute; bottom: 14px; right: 14px; z-index: 500;
+            background: var(--blanc); border: 1px solid var(--border);
+            border-radius: 12px; padding: 10px 14px;
+            display: flex; align-items: center; gap: 8px;
+            box-shadow: var(--shadow-md); font-size: 0.8rem;
+            font-weight: 600; color: var(--texte-2);
+            transition: all 0.3s;
+        }
+        .gps-indicator.actif { border-color: var(--vert-bord); background: var(--vert-bg); color: var(--vert); }
+        .gps-indicator.alerte { border-color: var(--rouge-bord); background: var(--rouge-bg); color: var(--rouge); animation: shake 0.5s ease-in-out; }
+        .gps-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--texte-3); flex-shrink: 0; }
+        .gps-indicator.actif .gps-dot { background: var(--vert); animation: blink-dot 1.4s infinite; }
+        .gps-indicator.alerte .gps-dot { background: var(--rouge); animation: blink-dot 0.5s infinite; }
+        @keyframes shake {
+            0%,100%{transform:translateX(0)}
+            20%{transform:translateX(-4px)}
+            40%{transform:translateX(4px)}
+            60%{transform:translateX(-3px)}
+            80%{transform:translateX(3px)}
+        }
+
+        /* --- Badge flottant sur la carte quand danger --- */
+        .map-danger-badge {
+            position: absolute; top: 60px; left: 50%;
+            transform: translateX(-50%) translateY(-80px);
+            z-index: 500;
+            background: var(--rouge); color: white;
+            border-radius: 50px; padding: 7px 18px;
+            font-size: 0.8rem; font-weight: 700;
+            display: flex; align-items: center; gap: 7px;
+            box-shadow: 0 4px 20px rgba(220,38,38,0.4);
+            transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1), visibility 0s 0.4s;
+            pointer-events: none;
+            visibility: hidden;  /* Caché par défaut */
+        }
+        .map-danger-badge.show {
+            transform: translateX(-50%) translateY(0);
+            visibility: visible;
+            transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1), visibility 0s 0s;
+        }
+        .map-danger-badge i { animation: blink-dot 0.8s infinite; }
+
+        /* --- Cercle de zone de danger autour de l'utilisateur sur la carte --- */
+        /* (géré via Leaflet dans le JS) */
+
+        /* ===== CHATBOX ===== */
+        .chat-btn { position: fixed; bottom: 24px; right: 24px; z-index: 900; width: 54px; height: 54px; border-radius: 50%; background: var(--primaire); border: none; cursor: pointer; color: white; font-size: 1.2rem; box-shadow: 0 6px 20px rgba(15,76,129,0.35); display: flex; align-items: center; justify-content: center; transition: all 0.3s; }
+        .chat-btn:hover { background: var(--primaire-lt); transform: scale(1.08); }
+        .chat-badge-pill { position: absolute; top: -3px; right: -3px; width: 17px; height: 17px; border-radius: 50%; background: var(--rouge); color: white; font-size: 0.62rem; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 2px solid white; }
+        .chat-box { position: fixed; bottom: 88px; right: 24px; z-index: 900; width: 340px; height: 510px; background: var(--blanc); border: 1px solid var(--border); border-radius: 18px; display: none; flex-direction: column; box-shadow: var(--shadow-lg); overflow: hidden; }
+        .chat-head { padding: 1rem 1.25rem; background: var(--primaire); display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+        .chat-head-av { width: 34px; height: 34px; border-radius: 9px; background: rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; color: white; font-size: 0.9rem; }
+        .chat-head-info strong { display: block; font-size: 0.85rem; font-weight: 700; color: white; }
+        .chat-head-info span { font-size: 0.7rem; color: rgba(255,255,255,0.75); }
+        .chat-head-btns { margin-left: auto; display: flex; gap: 4px; }
+        .chat-hbtn { width: 26px; height: 26px; border-radius: 6px; background: rgba(255,255,255,0.15); border: none; color: white; cursor: pointer; font-size: 0.8rem; display: flex; align-items: center; justify-content: center; transition: background 0.2s; }
+        .chat-hbtn:hover { background: rgba(255,255,255,0.25); }
+        .chat-quick { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--border); display: flex; gap: 5px; flex-wrap: wrap; flex-shrink: 0; background: var(--bg); }
+        .quick-opt { padding: 4px 10px; border-radius: 20px; background: var(--blanc); border: 1px solid var(--border); color: var(--primaire); font-size: 0.7rem; font-weight: 600; cursor: pointer; transition: all 0.2s; font-family: 'Plus Jakarta Sans', sans-serif; }
+        .quick-opt:hover { background: var(--primaire); color: white; border-color: transparent; }
+        .chat-msgs { flex: 1; overflow-y: auto; padding: 0.75rem; display: flex; flex-direction: column; gap: 0.6rem; }
+        .chat-msgs::-webkit-scrollbar { width: 3px; }
+        .chat-msgs::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        .msg { display: flex; gap: 7px; align-items: flex-end; }
+        .msg.user { flex-direction: row-reverse; }
+        .msg-av { width: 26px; height: 26px; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; flex-shrink: 0; }
+        .msg.bot .msg-av { background: var(--accent-bg); color: var(--primaire); }
+        .msg.user .msg-av { background: var(--bg); color: var(--texte-3); border: 1px solid var(--border); }
+        .msg-wrap { max-width: 80%; }
+        .msg-text { padding: 9px 12px; border-radius: 12px; font-size: 0.81rem; line-height: 1.55; white-space: pre-wrap; word-wrap: break-word; }
+        .msg.bot .msg-text { background: var(--bg); border: 1px solid var(--border); border-bottom-left-radius: 4px; color: var(--texte); }
+        .msg.user .msg-text { background: var(--primaire); border-bottom-right-radius: 4px; color: white; }
+        .msg-time { font-size: 0.62rem; color: var(--texte-3); margin-top: 3px; padding: 0 4px; }
+        .msg.user .msg-time { text-align: right; }
+        .typing-ind { display: flex; gap: 4px; padding: 10px 14px; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; border-bottom-left-radius: 4px; width: fit-content; }
+        .typing-ind span { width: 6px; height: 6px; border-radius: 50%; background: var(--texte-3); animation: typing 1.2s infinite; }
+        .typing-ind span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-ind span:nth-child(3) { animation-delay: 0.4s; }
+        @keyframes typing { 0%,60%,100%{transform:translateY(0)} 30%{transform:translateY(-5px)} }
+        .chat-foot { padding: 0.75rem; border-top: 1px solid var(--border); flex-shrink: 0; background: var(--bg); }
+        .input-wrap { display: flex; gap: 8px; align-items: center; background: var(--blanc); border: 1.5px solid var(--border); border-radius: 10px; padding: 8px 12px; transition: border-color 0.2s; }
+        .input-wrap:focus-within { border-color: var(--primaire); }
+        #chat-input { flex: 1; background: none; border: none; outline: none; color: var(--texte); font-size: 0.82rem; font-family: 'Plus Jakarta Sans', sans-serif; }
+        #chat-input::placeholder { color: var(--texte-3); }
+        #chat-send { width: 30px; height: 30px; border-radius: 8px; background: var(--primaire); border: none; color: white; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 0.78rem; transition: background 0.2s; }
+        #chat-send:hover { background: var(--primaire-lt); }
+
+        /* Mobile */
+        @media (max-width: 768px) {
+            .hamburger { display: flex; }
+            .nav-menu { position: fixed; top: 64px; left: 0; right: 0; background: var(--blanc); border-bottom: 1px solid var(--border); flex-direction: column; padding: 1rem; transform: translateY(-110%); transition: transform 0.3s; box-shadow: var(--shadow-md); }
+            .nav-menu.open { transform: translateY(0); }
+            .sidebar { position: fixed; left: -100%; top: 64px; bottom: 0; width: 300px; z-index: 500; transition: left 0.3s; box-shadow: var(--shadow-lg); }
+            .sidebar.open { left: 0; }
+            .sidebar-toggle { display: flex !important; }
+            .chat-box { width: calc(100vw - 2rem); right: 1rem; }
+            .alerte-toast { width: calc(100vw - 2rem); }
+        }
+        .sidebar-toggle { display: none; position: absolute; top: 12px; left: 12px; z-index: 500; width: 36px; height: 36px; border-radius: 9px; background: var(--blanc); border: 1px solid var(--border); color: var(--texte-2); font-size: 0.85rem; cursor: pointer; align-items: center; justify-content: center; box-shadow: var(--shadow-sm); }
+        .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.3); z-index: 400; }
+        .overlay.show { display: block; }
+    </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+    <a href="index.html" class="logo">
+        <div class="logo-icon"><i class="fas fa-heartbeat"></i></div>
+        <span class="logo-text">Santé<span>Abidjan</span></span>
+    </a>
+    <ul class="nav-menu" id="nav-menu">
+        <li><a href="index.html"><i class="fas fa-home"></i> Accueil</a></li>
+        <li><a href="carte.html" class="active"><i class="fas fa-map"></i> Carte</a></li>
+        <li><a href="index.html#statistiques"><i class="fas fa-chart-bar"></i> Statistiques</a></li>
+        <li><a href="index.html#contact"><i class="fas fa-envelope"></i> Contact</a></li>
+    </ul>
+    <div class="hamburger" id="hamburger"><span></span><span></span><span></span></div>
+</nav>
+
+<div class="overlay" id="overlay"></div>
+
+<!-- LAYOUT -->
+<div class="app-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <h2><i class="fas fa-map-marked-alt"></i> Communes d'Abidjan</h2>
+            <div class="mini-stats">
+                <div class="mini-stat rouge"><div class="mini-stat-num" id="stat-r">—</div><div class="mini-stat-label">Infectées</div></div>
+                <div class="mini-stat orange"><div class="mini-stat-num" id="stat-o">—</div><div class="mini-stat-label">À risque</div></div>
+                <div class="mini-stat vert"><div class="mini-stat-num" id="stat-v">—</div><div class="mini-stat-label">Saines</div></div>
+            </div>
+        </div>
+        <div class="search-box">
+            <div class="search-wrap">
+                <i class="fas fa-search"></i>
+                <input type="text" id="search-input" placeholder="Rechercher une commune…">
+            </div>
+        </div>
+        <div class="commune-list" id="commune-list"></div>
+        <div class="sidebar-footer">
+            <button class="btn-surv" id="btn-surv" onclick="toggleSurveillance()">
+                <i class="fas fa-location-crosshairs" id="btn-surv-icon"></i>
+                <span id="btn-surv-text">Activer l'alarme proximité</span>
+            </button>
+            <div class="surv-status">
+                <div class="surv-dot" id="surv-dot"></div>
+                <span id="surv-txt">Surveillance désactivée</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- MAP -->
+    <div class="map-wrap">
+        <button class="sidebar-toggle" id="sidebar-toggle"><i class="fas fa-bars"></i></button>
+        <div id="map"></div>
+
+        <!-- Contrôles carte -->
+        <div class="map-controls">
+            <button class="map-ctrl-btn" onclick="map.zoomIn()" title="Zoom +"><i class="fas fa-plus"></i></button>
+            <button class="map-ctrl-btn" onclick="map.zoomOut()" title="Zoom -"><i class="fas fa-minus"></i></button>
+            <button class="map-ctrl-btn" onclick="map.setView([5.3600,-4.0083],12)" title="Recentrer"><i class="fas fa-crosshairs"></i></button>
+        </div>
+
+        <!-- Légende -->
+        <div class="map-legend">
+            <h4>Légende</h4>
+            <div class="leg-row"><div class="leg-dot" style="background:var(--rouge)"></div><span>Zone infectée</span></div>
+            <div class="leg-row"><div class="leg-dot" style="background:var(--orange)"></div><span>Zone à risque</span></div>
+            <div class="leg-row"><div class="leg-dot" style="background:var(--vert)"></div><span>Zone saine</span></div>
+        </div>
+
+        <!-- Indicateur GPS -->
+        <div class="gps-indicator" id="gps-indicator">
+            <div class="gps-dot" id="gps-dot"></div>
+            <span id="gps-txt">GPS désactivé</span>
+        </div>
+
+        <!-- Badge danger flottant sur la carte -->
+        <div class="map-danger-badge" id="map-danger-badge">
+            <i class="fas fa-exclamation-triangle"></i>
+            <span id="badge-txt">Zone infectée à proximité !</span>
+        </div>
+    </div>
+</div>
+
+<!-- ===== OVERLAY ROUGE CLIGNOTANT ===== -->
+<div class="danger-overlay" id="danger-overlay"></div>
+
+<!-- ===== TOAST D'ALERTE PRINCIPAL (caché par défaut, affiché uniquement par le GPS) ===== -->
+<div class="alerte-toast" id="alerte-toast">
+    <div class="toast-barre"></div>
+    <div class="toast-body">
+        <div class="toast-icone" id="toast-icone">
+            <i class="fas fa-radiation" id="toast-icone-icon"></i>
+        </div>
+        <div class="toast-contenu">
+            <div class="toast-niveau" id="toast-niveau">
+                <i class="fas fa-circle" style="font-size:6px"></i>
+                <span id="toast-niveau-txt"></span>
+            </div>
+            <div class="toast-titre" id="toast-titre"></div>
+            <div class="toast-desc" id="toast-desc"></div>
+        </div>
+    </div>
+    <div class="toast-distance">
+        <div class="dist-icon"><i class="fas fa-route"></i></div>
+        <div class="dist-info">
+            <div class="dist-label">Distance</div>
+            <div class="dist-valeur" id="toast-dist-val"></div>
+        </div>
+        <div class="dist-barre-wrap">
+            <div class="dist-barre-bg">
+                <div class="dist-barre-fill" id="dist-barre" style="width:0%"></div>
+            </div>
+        </div>
+    </div>
+    <div class="toast-actions">
+        <button class="toast-btn-voir" onclick="voirSurCarte()">
+            <i class="fas fa-map-pin"></i> Voir sur la carte
+        </button>
+        <button class="toast-btn-fermer" onclick="fermerAlerte()">Fermer</button>
+    </div>
+</div>
+
+<!-- CHATBOX -->
+<button class="chat-btn" id="chat-btn">
+    <i class="fas fa-comment-medical"></i>
+    <div class="chat-badge-pill" id="chat-badge">1</div>
+</button>
+<div class="chat-box" id="chat-box">
+    <div class="chat-head">
+        <div class="chat-head-av"><i class="fas fa-robot"></i></div>
+        <div class="chat-head-info"><strong>Assistant Santé</strong><span>● En ligne</span></div>
+        <div class="chat-head-btns">
+            <button class="chat-hbtn" id="min-chat"><i class="fas fa-minus"></i></button>
+            <button class="chat-hbtn" id="close-chat"><i class="fas fa-times"></i></button>
+        </div>
+    </div>
+    <div class="chat-quick">
+        <button class="quick-opt" data-msg="statistiques">📊 Stats</button>
+        <button class="quick-opt" data-msg="zones rouges">🔴 Infectées</button>
+        <button class="quick-opt" data-msg="urgences">📞 Urgences</button>
+        <button class="quick-opt" data-msg="prévention">🧼 Prévention</button>
+        <button class="quick-opt" data-msg="signaler">🚨 Signaler</button>
+    </div>
+    <div class="chat-msgs" id="chat-msgs"></div>
+    <div class="chat-foot">
+        <div class="input-wrap">
+            <input type="text" id="chat-input" placeholder="Posez votre question…">
+            <button id="chat-send"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+
+// ============================================================
+//  DONNÉES DES COMMUNES
+// ============================================================
+const communes = [
+    { nom:'Cocody',      lat:5.3600, lng:-3.9900, statut:'rouge',  cas:245 },
+    { nom:'Plateau',     lat:5.3300, lng:-4.0100, statut:'orange', cas:89  },
+    { nom:'Treichville', lat:5.3100, lng:-4.0100, statut:'verte',   cas:0 },  
+    { nom:'Yopougon',    lat:5.3500, lng:-4.0800, statut:'rouge',  cas:312 },
+    { nom:'Abobo',       lat:5.4200, lng:-4.0200, statut:'rouge',  cas:278 },
+    { nom:'Adjamé',      lat:5.3400, lng:-4.0300, statut:'orange', cas:67  },
+    { nom:'Koumassi',    lat:5.2900, lng:-3.9600, statut:'vert',   cas:0   },
+    { nom:'Port-Bouët',  lat:5.2600, lng:-3.9400, statut:'orange', cas:45  },
+    { nom:'Marcory',     lat:5.3100, lng:-3.9800, statut:'vert',   cas:0   },
+    { nom:'Bingerville', lat:5.3500, lng:-3.9000, statut:'vert',   cas:0   },
+    { nom:'Anyama',      lat:5.4800, lng:-4.0500, statut:'orange', cas:56  },
+    { nom:'Songon',      lat:5.3200, lng:-4.2300, statut:'vert',   cas:0   },
+    { nom:'Attécoubé',   lat:5.3300, lng:-4.0500, statut:'rouge',  cas:156 }
+];
+
+const COULEURS = { rouge:'#DC2626', orange:'#EA580C', vert:'#16A34A' };
+const LABELS   = { rouge:'INFECTÉE', orange:'SURVEILLÉE', vert:'SAINE' };
+
+// ============================================================
+//  CARTE LEAFLET
+// ============================================================
+const map = L.map('map', { zoomControl:false }).setView([5.3600, -4.0083], 12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution:'© OpenStreetMap', maxZoom:19
+}).addTo(map);
+
+const markers = {};
+communes.forEach(c => {
+    const col = COULEURS[c.statut];
+    const circle = L.circle([c.lat, c.lng], {
+        color:col, fillColor:col, fillOpacity:0.25, radius:1500, weight:2
+    }).addTo(map);
+    circle.bindPopup(`
+        <div style="font-family:'Plus Jakarta Sans',sans-serif;">
+            <div class="popup-title">${c.nom}</div>
+            <span class="popup-badge ${c.statut}">${LABELS[c.statut]}</span>
+            <div class="popup-row"><span class="lbl">Cas confirmés :&nbsp;</span><span class="val">${c.cas}</span></div>
+            <div class="popup-row"><span class="lbl">District :&nbsp;</span><span class="val">Abidjan</span></div>
+            <div class="popup-date">Mise à jour : ${new Date().toLocaleDateString('fr-FR')}</div>
+        </div>`, { maxWidth:240 });
+    markers[c.nom] = circle;
+});
+
+// Marqueur position utilisateur
+let userMarker = null;
+let userCircle = null;
+let zoneAlerteCercle = null;
+let zoneAlerteCourante = null;
+
+// ============================================================
+//  SIDEBAR
+// ============================================================
+function renderSidebar(filtre='') {
+    const list = document.getElementById('commune-list');
+    list.innerHTML = '';
+    const data = filtre ? communes.filter(c => c.nom.toLowerCase().includes(filtre.toLowerCase())) : communes;
+    data.forEach(c => {
+        const el = document.createElement('div');
+        el.className = 'commune-item';
+        el.innerHTML = `
+            <div class="c-dot ${c.statut}"></div>
+            <div class="c-info">
+                <div class="c-name">${c.nom}</div>
+                <div class="c-cas">${c.cas > 0 ? c.cas+' cas confirmés' : 'Aucun cas détecté'}</div>
+            </div>
+            <span class="c-badge ${c.statut}">${LABELS[c.statut]}</span>`;
+        el.addEventListener('click', () => {
+            document.querySelectorAll('.commune-item').forEach(x => x.classList.remove('active-commune'));
+            el.classList.add('active-commune');
+            map.setView([c.lat, c.lng], 14);
+            markers[c.nom]?.openPopup();
+            if (window.innerWidth <= 768) {
+                document.getElementById('sidebar').classList.remove('open');
+                document.getElementById('overlay').classList.remove('show');
+            }
+        });
+        list.appendChild(el);
+    });
+}
+
+function updateStats() {
+    document.getElementById('stat-r').textContent = communes.filter(c=>c.statut==='rouge').length;
+    document.getElementById('stat-o').textContent = communes.filter(c=>c.statut==='orange').length;
+    document.getElementById('stat-v').textContent = communes.filter(c=>c.statut==='vert').length;
+}
+
+document.getElementById('search-input').addEventListener('input', e => renderSidebar(e.target.value));
+
+// ============================================================
+//  SYSTÈME D'ALERTE PROXIMITÉ
+// ============================================================
+
+// Seuils en mètres
+const SEUIL_ALERTE    = 3000;   // ⚠️ Alerte dès 3 km
+const SEUIL_DANGER    = 1500;   // 🔴 Danger à 1.5 km
+const SEUIL_CRITIQUE  = 600;    // 🚨 Critique à 600 m
+
+let watchId        = null;
+let survActive     = false;
+let notifSent      = {};        // anti-spam : clé → timestamp
+let zoneEnDanger   = null;      // zone actuellement en alerte
+
+const zonesRouges  = communes.filter(c => c.statut === 'rouge');
+
+// --- Activation / Désactivation ---
+function toggleSurveillance() {
+    survActive ? stopSurv() : startSurv();
+}
+
+function startSurv() {
+    if (!navigator.geolocation) {
+        alert('❌ La géolocalisation n\'est pas supportée par votre navigateur.');
+        return;
+    }
+
+    // Demander permission notifications
+    if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission();
+    }
+
+    // Lancer la surveillance GPS
+    watchId = navigator.geolocation.watchPosition(
+        onPositionUpdate,
+        onGPSError,
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
+    );
+
+    survActive = true;
+    setUIActive(true);
+}
+
+function stopSurv() {
+    if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+    watchId = null;
+    survActive = false;
+    zoneEnDanger = null;
+    notifSent = {};
+
+    // Nettoyer la carte
+    if (userMarker)  { map.removeLayer(userMarker);  userMarker  = null; }
+    if (userCircle)  { map.removeLayer(userCircle);  userCircle  = null; }
+    if (zoneAlerteCercle) { map.removeLayer(zoneAlerteCercle); zoneAlerteCercle = null; }
+
+    fermerAlerte();
+    setUIActive(false);
+}
+
+function setUIActive(active) {
+    const btn      = document.getElementById('btn-surv');
+    const btnTxt   = document.getElementById('btn-surv-text');
+    const btnIcon  = document.getElementById('btn-surv-icon');
+    const dot      = document.getElementById('surv-dot');
+    const txt      = document.getElementById('surv-txt');
+    const gpsInd   = document.getElementById('gps-indicator');
+    const gpsDot   = document.getElementById('gps-dot');
+    const gpsTxt   = document.getElementById('gps-txt');
+
+    if (active) {
+        btn.classList.add('active');
+        btnIcon.className = 'fas fa-stop';
+        btnTxt.textContent = 'Désactiver la surveillance';
+        dot.classList.add('on');
+        txt.textContent = 'Surveillance GPS active…';
+        gpsInd.classList.add('actif');
+        gpsDot.classList.add('on');
+        gpsTxt.textContent = 'GPS actif — en attente…';
+    } else {
+        btn.classList.remove('active');
+        btnIcon.className = 'fas fa-location-crosshairs';
+        btnTxt.textContent = "Activer l'alarme proximité";
+        dot.classList.remove('on');
+        txt.textContent = 'Surveillance désactivée';
+        gpsInd.classList.remove('actif', 'alerte');
+        gpsDot.classList.remove('on');
+        gpsTxt.textContent = 'GPS désactivé';
+    }
+}
+
+// --- Mise à jour de la position GPS ---
+function onPositionUpdate(position) {
+    const lat = position.coords.latitude;
+    const lng = position.coords.longitude;
+    const acc = position.coords.accuracy;
+
+    // Mettre à jour l'indicateur GPS
+    document.getElementById('gps-txt').textContent = `Position : ${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+
+    // Placer/déplacer le marqueur utilisateur sur la carte
+    if (!userMarker) {
+        // Icône utilisateur personnalisée
+        const userIcon = L.divIcon({
+            html: `<div style="
+                width:18px; height:18px; border-radius:50%;
+                background:#0F4C81; border:3px solid white;
+                box-shadow:0 2px 8px rgba(15,76,129,0.5);
+                position:relative;
+            ">
+                <div style="
+                    position:absolute; inset:-6px; border-radius:50%;
+                    border:2px solid rgba(15,76,129,0.4);
+                    animation:ripple-icon 2s ease-out infinite;
+                "></div>
+            </div>`,
+            iconSize: [18, 18],
+            iconAnchor: [9, 9],
+            className: ''
+        });
+        userMarker = L.marker([lat, lng], { icon:userIcon }).addTo(map);
+        userCircle = L.circle([lat, lng], {
+            radius: acc, color:'#0F4C81', fillColor:'#0F4C81',
+            fillOpacity:0.06, weight:1, dashArray:'4'
+        }).addTo(map);
+    } else {
+        userMarker.setLatLng([lat, lng]);
+        userCircle.setLatLng([lat, lng]);
+        userCircle.setRadius(acc);
+    }
+
+    // Vérifier la proximité avec les zones infectées
+    verifierProximite(lat, lng);
+}
+
+// --- Erreur GPS ---
+function onGPSError(err) {
+    const msgs = { 1:'Géolocalisation refusée par l\'utilisateur.', 2:'Position GPS indisponible.', 3:'Délai GPS dépassé.' };
+    alert('❌ ' + (msgs[err.code] || 'Erreur GPS inconnue.'));
+    stopSurv();
+}
+
+// --- Calcul de distance Haversine (en mètres) ---
+function distanceMetres(lat1, lon1, lat2, lon2) {
+    const R  = 6371000;
+    const φ1 = lat1 * Math.PI / 180;
+    const φ2 = lat2 * Math.PI / 180;
+    const Δφ = (lat2 - lat1) * Math.PI / 180;
+    const Δλ = (lon2 - lon1) * Math.PI / 180;
+    const a  = Math.sin(Δφ/2)**2 + Math.cos(φ1)*Math.cos(φ2)*Math.sin(Δλ/2)**2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+// --- Vérification de la proximité ---
+function verifierProximite(lat, lng) {
+    let plusProche        = null;
+    let distancePlusProche = Infinity;
+
+    // Trouver la zone infectée la plus proche
+    zonesRouges.forEach(zone => {
+        const d = distanceMetres(lat, lng, zone.lat, zone.lng);
+        if (d < distancePlusProche) {
+            distancePlusProche = d;
+            plusProche = zone;
+        }
+    });
+
+    if (!plusProche) return;
+
+    // Décider du niveau d'alerte
+    if (distancePlusProche <= SEUIL_ALERTE) {
+        let niveau, label, icon;
+
+        if (distancePlusProche <= SEUIL_CRITIQUE) {
+            niveau = 'critique'; label = '🚨 DANGER CRITIQUE'; icon = 'fas fa-skull-crossbones';
+        } else if (distancePlusProche <= SEUIL_DANGER) {
+            niveau = 'danger'; label = '🔴 DANGER'; icon = 'fas fa-radiation';
+        } else {
+            niveau = 'alerte'; label = '⚠️ ALERTE'; icon = 'fas fa-exclamation-triangle';
+        }
+
+        // Anti-spam : ne pas répéter la même alerte avant 5 minutes
+        const clé   = `${plusProche.nom}_${niveau}`;
+        const maintenant = Date.now();
+        if (!notifSent[clé] || maintenant - notifSent[clé] > 300000) {
+            afficherAlerte(plusProche, distancePlusProche, niveau, label, icon);
+            notifSent[clé] = maintenant;
+            zoneEnDanger = plusProche;
+
+            // Notification navigateur
+            if ('Notification' in window && Notification.permission === 'granted') {
+                new Notification(`${label} — ${plusProche.nom}`, {
+                    body: `Vous êtes à ${formatDist(distancePlusProche)} d'une zone infectée (${plusProche.cas} cas).`,
+                    icon: '',
+                    requireInteraction: true
+                });
+            }
+        }
+
+        // Mise à jour en temps réel de la distance même sans renvoyer l'alerte complète
+        updateDistanceEnCours(distancePlusProche);
+        setGPSIndicatorDanger(true, plusProche.nom, distancePlusProche);
+
+    } else {
+        // Hors zone de danger — effacer l'alerte si elle était là
+        if (zoneEnDanger !== null) {
+            fermerAlerte();
+            zoneEnDanger = null;
+        }
+        setGPSIndicatorDanger(false);
+    }
+}
+
+// --- Formater la distance ---
+function formatDist(metres) {
+    if (metres >= 1000) return (metres / 1000).toFixed(1) + ' km';
+    return Math.round(metres) + ' m';
+}
+
+// --- Afficher le toast d'alerte ---
+function afficherAlerte(zone, distance, niveau, label, icon) {
+    const toast     = document.getElementById('alerte-toast');
+    const overlay   = document.getElementById('danger-overlay');
+    const badge     = document.getElementById('map-danger-badge');
+
+    // Mettre à jour le contenu
+    document.getElementById('toast-niveau-txt').textContent   = label.replace(/[^\w\s]/g,'').trim() || label;
+    document.getElementById('toast-titre').textContent        = `Zone infectée à ${formatDist(distance)}`;
+    document.getElementById('toast-desc').textContent         = `Vous approchez de ${zone.nom} — ${zone.cas} cas confirmés. Restez vigilant et respectez les gestes barrières.`;
+    document.getElementById('toast-dist-val').textContent     = formatDist(distance);
+    document.getElementById('toast-icone-icon').className     = icon;
+    document.getElementById('badge-txt').textContent          = `${zone.nom} — ${formatDist(distance)}`;
+
+    // Barre de progression (100% = critique, 0% = limite alerte)
+    const pct = Math.max(0, Math.min(100, ((SEUIL_ALERTE - distance) / SEUIL_ALERTE) * 100));
+    document.getElementById('dist-barre').style.width = pct + '%';
+
+    // Couleur selon niveau
+    if (niveau === 'alerte') {
+        toast.classList.remove('niveau-orange');
+    } else {
+        toast.classList.add('niveau-orange');
+    }
+
+    // Afficher le toast
+    toast.classList.add('show');
+
+    // Overlay clignotant
+    overlay.classList.add('show');
+
+    // Badge sur la carte
+    badge.classList.add('show');
+
+    // Cercle de danger autour de la zone sur la carte
+    if (zoneAlerteCercle) map.removeLayer(zoneAlerteCercle);
+    zoneAlerteCercle = L.circle([zone.lat, zone.lng], {
+        radius: SEUIL_ALERTE,
+        color: '#DC2626', fillColor:'#DC2626',
+        fillOpacity: 0.05, weight: 2, dashArray:'8 6'
+    }).addTo(map);
+
+    // Vibration mobile
+    if ('vibrate' in navigator) navigator.vibrate([200, 100, 200, 100, 400]);
+}
+
+// --- Mise à jour en temps réel de la distance ---
+function updateDistanceEnCours(distance) {
+    if (document.getElementById('alerte-toast').classList.contains('show')) {
+        document.getElementById('toast-dist-val').textContent = formatDist(distance);
+        document.getElementById('toast-titre').textContent    = `Zone infectée à ${formatDist(distance)}`;
+        const pct = Math.max(0, Math.min(100, ((SEUIL_ALERTE - distance) / SEUIL_ALERTE) * 100));
+        document.getElementById('dist-barre').style.width = pct + '%';
+    }
+}
+
+// --- Indicateur GPS coin ---
+function setGPSIndicatorDanger(enDanger, nomZone='', distance=0) {
+    const ind = document.getElementById('gps-indicator');
+    const txt = document.getElementById('gps-txt');
+    if (enDanger) {
+        ind.classList.add('alerte');
+        ind.classList.remove('actif');
+        txt.textContent = `⚠️ ${nomZone} — ${formatDist(distance)}`;
+    } else {
+        ind.classList.remove('alerte');
+        ind.classList.add('actif');
+        txt.textContent = 'GPS actif — Zone sûre ✓';
+    }
+}
+
+// --- Fermer l'alerte ---
+function fermerAlerte() {
+    document.getElementById('alerte-toast').classList.remove('show');
+    document.getElementById('danger-overlay').classList.remove('show');
+    document.getElementById('map-danger-badge').classList.remove('show');
+    if (zoneAlerteCercle) { map.removeLayer(zoneAlerteCercle); zoneAlerteCercle = null; }
+}
+
+// --- Voir sur la carte (action du bouton) ---
+function voirSurCarte() {
+    if (zoneEnDanger) {
+        map.setView([zoneEnDanger.lat, zoneEnDanger.lng], 14);
+        markers[zoneEnDanger.nom]?.openPopup();
+    }
+    fermerAlerte();
+}
+
+// ============================================================
+//  SIMULATION (test sans GPS réel)
+//  Tapez dans la console : simulerAlerte('Abobo')
+// ============================================================
+window.simulerAlerte = function(nomCommune, distanceTest = 800) {
+    const zone = communes.find(c => c.nom === nomCommune);
+    if (!zone) { console.log('❌ Commune introuvable. Communes : ' + communes.map(c=>c.nom).join(', ')); return; }
+    if (!survActive) { console.log('⚠️ Activez d\'abord la surveillance GPS.'); return; }
+
+    // Simuler une position proche de la commune
+    const latOffset = (distanceTest / 111320);
+    onPositionUpdate({
+        coords: { latitude: zone.lat + latOffset, longitude: zone.lng, accuracy: 10 }
+    });
+    console.log(`✅ Simulation : position à ${distanceTest}m de ${nomCommune}`);
+};
+
+window.simulerPosition = function(lat, lng) {
+    if (!survActive) { console.log('⚠️ Activez d\'abord la surveillance.'); return; }
+    onPositionUpdate({ coords: { latitude: lat, longitude: lng, accuracy: 10 } });
+};
+
+// ============================================================
+//  CHATBOX
+// ============================================================
+const chatBtn  = document.getElementById('chat-btn');
+const chatBox  = document.getElementById('chat-box');
+const chatMsgs = document.getElementById('chat-msgs');
+const chatInp  = document.getElementById('chat-input');
+const chatSend = document.getElementById('chat-send');
+let minimized  = false;
+
+function getTime() { return new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}); }
+
+function addMsg(text, isUser=false) {
+    const wrap = document.createElement('div'); wrap.className = `msg ${isUser?'user':'bot'}`;
+    const av   = document.createElement('div'); av.className='msg-av'; av.innerHTML=isUser?'<i class="fas fa-user"></i>':'<i class="fas fa-robot"></i>';
+    const w    = document.createElement('div'); w.className='msg-wrap';
+    const t    = document.createElement('div'); t.className='msg-text'; t.textContent=text;
+    const tm   = document.createElement('div'); tm.className='msg-time'; tm.textContent=getTime();
+    w.appendChild(t); w.appendChild(tm);
+    wrap.appendChild(av); wrap.appendChild(w);
+    chatMsgs.appendChild(wrap); chatMsgs.scrollTop=chatMsgs.scrollHeight;
+}
+
+function showTyping() {
+    const d=document.createElement('div'); d.className='msg bot'; d.id='typing';
+    const av=document.createElement('div'); av.className='msg-av'; av.innerHTML='<i class="fas fa-robot"></i>';
+    const ind=document.createElement('div'); ind.className='typing-ind'; ind.innerHTML='<span></span><span></span><span></span>';
+    d.appendChild(av); d.appendChild(ind); chatMsgs.appendChild(d); chatMsgs.scrollTop=chatMsgs.scrollHeight;
+}
+function hideTyping() { const t=document.getElementById('typing'); if(t)t.remove(); }
+
+function getReply(msg) {
+    const m = msg.toLowerCase().trim();
+    const has = w => w.some(x => m.includes(x));
+    if (has(['bonjour','salut','hello','bonsoir','coucou'])) return "Bonjour ! 👋 Je suis votre assistant santé Abidjan.\n\nJe peux vous renseigner sur :\n• Les statistiques des communes\n• Les zones infectées\n• Les numéros d'urgence\n• Les gestes de prévention\n\nTapez 'aide' pour tout voir.";
+    if (has(['aide','help'])) return "🤖 Ce que je sais faire :\n\n• Nom d'une commune (ex: Cocody)\n• 'statistiques' — bilan global\n• 'urgences' — numéros importants\n• 'zones rouges' — infectées\n• 'signaler' — déclarer un cas\n• 'prévention' — gestes barrières";
+    if (has(['stat','chiffre','bilan','combien'])) {
+        const r=communes.filter(c=>c.statut==='rouge').length, o=communes.filter(c=>c.statut==='orange').length, v=communes.filter(c=>c.statut==='vert').length;
+        return `📊 Bilan sanitaire — Abidjan\n\n🔴 Zones infectées : ${r}\n🟠 Zones à risque : ${o}\n🟢 Zones saines : ${v}\n🦠 Total cas : ${communes.reduce((s,c)=>s+c.cas,0)}\n\nMaj : ${new Date().toLocaleDateString('fr-FR')}`;
+    }
+    if (has(['urgence','samu','pompier','police','185','secours'])) return "📞 Numéros d'urgence\n\n🚑 SAMU : 185\n🚒 Pompiers : 180\n🛡️ Police : 111\n💚 COVID/Épidémies : 101\n🏥 CHU Treichville : +225 27 21 22 11\n\nGratuits, 24h/24.";
+    if (has(['rouge','infecté'])) { const r=communes.filter(c=>c.statut==='rouge').map(c=>c.nom); return `🔴 Communes infectées (${r.length}) :\n${r.join('\n')}`; }
+    if (has(['orange','risque'])) { const o=communes.filter(c=>c.statut==='orange').map(c=>c.nom); return `🟠 Zones à risque (${o.length}) :\n${o.join('\n')}`; }
+    if (has(['signaler','cas','malade','symptôme'])) return `📝 Signalement enregistré.\n\nPrécisez :\n• La commune\n• Les symptômes\n• La date\n\nN° de suivi : SIG-${Math.floor(1000+Math.random()*9000)}`;
+    if (has(['prévention','masque','distance','laver'])) return "🧼 Gestes barrières :\n\n✅ Portez un masque\n✅ Lavez-vous les mains\n✅ Gardez 1m de distance\n✅ Aérez les espaces\n✅ Consultez si symptômes";
+    if (has(['merci'])) return "Je vous en prie ! 😊";
+    const found = communes.find(c => m.includes(c.nom.toLowerCase()) || m.includes(c.nom.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")));
+    if (found) {
+        const e = found.statut==='rouge'?'🔴':found.statut==='orange'?'🟠':'🟢';
+        return `📍 ${found.nom}\n\n${e} Statut : ${LABELS[found.statut]}\n🦠 Cas : ${found.cas}\n\n${found.statut==='rouge'?'⚠️ Évitez les déplacements.':found.statut==='orange'?'Restez vigilant.':'✅ Zone saine.'}`;
+    }
+    return "🤔 Je n'ai pas compris.\n\nEssayez : le nom d'une commune, 'urgences', 'statistiques', 'prévention' ou tapez 'aide'.";
+}
+
+function sendMsg() {
+    const msg = chatInp.value.trim(); if (!msg) return;
+    addMsg(msg, true); chatInp.value='';
+    chatInp.disabled=true; chatSend.disabled=true; showTyping();
+    setTimeout(()=>{ hideTyping(); addMsg(getReply(msg)); chatInp.disabled=false; chatSend.disabled=false; chatInp.focus(); }, 1100);
+}
+
+document.querySelectorAll('.quick-opt').forEach(b => b.addEventListener('click', () => { chatInp.value=b.getAttribute('data-msg'); sendMsg(); }));
+chatBtn.addEventListener('click', () => { chatBox.style.display='flex'; chatBtn.style.display='none'; document.getElementById('chat-badge').style.display='none'; setTimeout(()=>chatInp.focus(),300); });
+document.getElementById('close-chat').addEventListener('click', () => { chatBox.style.display='none'; chatBtn.style.display='flex'; });
+document.getElementById('min-chat').addEventListener('click', () => {
+    if (!minimized) { chatBox.style.height='58px'; chatMsgs.style.display='none'; chatBox.querySelector('.chat-foot').style.display='none'; chatBox.querySelector('.chat-quick').style.display='none'; minimized=true; }
+    else { chatBox.style.height='510px'; chatMsgs.style.display='flex'; chatBox.querySelector('.chat-foot').style.display='block'; chatBox.querySelector('.chat-quick').style.display='flex'; minimized=false; }
+});
+chatSend.addEventListener('click', sendMsg);
+chatInp.addEventListener('keypress', e => { if(e.key==='Enter') sendMsg(); });
+setTimeout(() => addMsg("Bonjour ! 👋 Je suis l'assistant santé Abidjan. Posez-moi vos questions."), 800);
+
+// ============================================================
+//  MOBILE NAV
+// ============================================================
+document.getElementById('hamburger').addEventListener('click', () => document.getElementById('nav-menu').classList.toggle('open'));
+document.getElementById('sidebar-toggle').addEventListener('click', () => { document.getElementById('sidebar').classList.toggle('open'); document.getElementById('overlay').classList.toggle('show'); });
+document.getElementById('overlay').addEventListener('click', () => { document.getElementById('sidebar').classList.remove('open'); document.getElementById('overlay').classList.remove('show'); });
+
+// ============================================================
+//  INITIALISATION
+// ============================================================
+renderSidebar();
+updateStats();
+
+console.log(`
+✅ Santé Abidjan — Carte chargée.
+
+📍 Pour TESTER l'alerte de proximité :
+   1. Cliquez "Activer l'alarme proximité" dans la sidebar
+   2. Tapez dans la console : simulerAlerte('Abobo')
+   
+   Autres tests :
+   simulerAlerte('Yopougon', 500)   → Danger critique
+   simulerAlerte('Cocody', 1200)    → Danger
+   simulerAlerte('Attécoubé', 2500) → Alerte
+`);
+</script>
+</body>
+</html>

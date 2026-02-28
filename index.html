@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Santé Abidjan — Surveillance Épidémiologique</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --rouge:       #DC2626;
+            --rouge-bg:    #FEF2F2;
+            --rouge-bord:  #FECACA;
+            --orange:      #EA580C;
+            --orange-bg:   #FFF7ED;
+            --orange-bord: #FED7AA;
+            --vert:        #16A34A;
+            --vert-bg:     #F0FDF4;
+            --vert-bord:   #BBF7D0;
+            --primaire:    #0F4C81;
+            --primaire-lt: #1D6FAB;
+            --accent:      #0EA5E9;
+            --accent-bg:   #F0F9FF;
+            --accent-bord: #BAE6FD;
+            --texte:       #0F172A;
+            --texte-2:     #475569;
+            --texte-3:     #94A3B8;
+            --border:      #E2E8F0;
+            --bg:          #F8FAFC;
+            --blanc:       #FFFFFF;
+            --shadow-sm:   0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+            --shadow-md:   0 4px 16px rgba(0,0,0,0.08), 0 2px 6px rgba(0,0,0,0.04);
+            --shadow-lg:   0 10px 40px rgba(0,0,0,0.1), 0 4px 12px rgba(0,0,0,0.05);
+        }
+
+        html { scroll-behavior: smooth; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: var(--bg); color: var(--texte); overflow-x: hidden; }
+
+        /* ===== NAVBAR ===== */
+        .navbar {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+            height: 68px; background: var(--blanc);
+            border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 2rem; box-shadow: var(--shadow-sm);
+        }
+        .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+        .logo-icon { width: 38px; height: 38px; border-radius: 10px; background: var(--primaire); display: flex; align-items: center; justify-content: center; color: white; font-size: 16px; }
+        .logo-text { font-weight: 800; font-size: 1.1rem; color: var(--texte); }
+        .logo-text span { color: var(--primaire); }
+        .nav-menu { display: flex; list-style: none; gap: 0.2rem; align-items: center; }
+        .nav-menu a { display: flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 8px; text-decoration: none; font-size: 0.875rem; font-weight: 500; color: var(--texte-2); transition: all 0.2s; }
+        .nav-menu a:hover { color: var(--primaire); background: var(--accent-bg); }
+        .nav-menu a.active { color: var(--primaire); font-weight: 600; }
+        .nav-cta { background: var(--primaire) !important; color: white !important; font-weight: 600 !important; border-radius: 9px !important; box-shadow: var(--shadow-sm); }
+        .nav-cta:hover { background: var(--primaire-lt) !important; transform: translateY(-1px); box-shadow: var(--shadow-md) !important; }
+        .hamburger { display: none; flex-direction: column; cursor: pointer; gap: 5px; }
+        .hamburger span { display: block; width: 22px; height: 2px; background: var(--texte); border-radius: 2px; transition: all 0.3s; }
+
+        /* ===== HERO ===== */
+        .hero {
+            min-height: 100vh; padding-top: 68px;
+            display: flex; align-items: center;
+            background: linear-gradient(160deg, var(--blanc) 0%, #EFF6FF 55%, #F0F9FF 100%);
+            position: relative; overflow: hidden;
+        }
+        .hero::before {
+            content: ''; position: absolute; top: 0; right: 0;
+            width: 52%; height: 100%;
+            background: linear-gradient(135deg, #EFF6FF 0%, #DBEAFE 60%, #E0F2FE 100%);
+            clip-path: polygon(14% 0%, 100% 0%, 100% 100%, 0% 100%);
+        }
+        .hero-inner {
+            position: relative; z-index: 1;
+            max-width: 1200px; margin: 0 auto; padding: 0 2rem;
+            display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center; width: 100%;
+        }
+        .hero-badge {
+            display: inline-flex; align-items: center; gap: 7px;
+            background: var(--accent-bg); border: 1px solid var(--accent-bord);
+            border-radius: 50px; padding: 5px 14px;
+            font-size: 0.75rem; font-weight: 600; color: var(--accent);
+            margin-bottom: 1.5rem; text-transform: uppercase; letter-spacing: 0.05em;
+        }
+        .hero-badge .dot { width: 6px; height: 6px; background: var(--accent); border-radius: 50%; animation: blink 1.5s infinite; }
+        @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+        .hero-title { font-size: clamp(2rem, 4vw, 3.2rem); font-weight: 800; line-height: 1.15; letter-spacing: -0.03em; color: var(--texte); margin-bottom: 1.25rem; }
+        .hero-title .blue { color: var(--primaire); }
+        .hero-sub { font-size: 1.05rem; color: var(--texte-2); line-height: 1.75; margin-bottom: 2.5rem; max-width: 480px; }
+        .hero-actions { display: flex; gap: 1rem; flex-wrap: wrap; }
+        .btn-primary { display: inline-flex; align-items: center; gap: 8px; padding: 13px 26px; background: var(--primaire); color: white; font-weight: 700; font-size: 0.92rem; border-radius: 10px; text-decoration: none; transition: all 0.25s; box-shadow: 0 4px 14px rgba(15,76,129,0.3); }
+        .btn-primary:hover { background: var(--primaire-lt); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(15,76,129,0.35); }
+        .btn-secondary { display: inline-flex; align-items: center; gap: 8px; padding: 13px 26px; background: var(--blanc); color: var(--primaire); font-weight: 600; font-size: 0.92rem; border-radius: 10px; text-decoration: none; border: 1.5px solid var(--border); transition: all 0.25s; }
+        .btn-secondary:hover { border-color: var(--primaire); background: var(--accent-bg); transform: translateY(-2px); }
+
+        /* Hero panel */
+        .hero-panel { background: var(--blanc); border-radius: 20px; border: 1px solid var(--border); box-shadow: var(--shadow-lg); padding: 1.75rem; animation: float 5s ease-in-out infinite; }
+        @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+        .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border); }
+        .panel-header h3 { font-weight: 700; font-size: 0.95rem; color: var(--texte); }
+        .live-pill { display: flex; align-items: center; gap: 5px; background: var(--vert-bg); border: 1px solid var(--vert-bord); border-radius: 50px; padding: 3px 10px; font-size: 0.7rem; font-weight: 700; color: var(--vert); }
+        .live-pill .dot { width: 6px; height: 6px; background: var(--vert); border-radius: 50%; animation: blink 1.5s infinite; }
+        .commune-list-hero { display: flex; flex-direction: column; gap: 6px; }
+        .commune-row { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--border); transition: all 0.2s; }
+        .commune-row:hover { border-color: #CBD5E1; background: white; box-shadow: var(--shadow-sm); }
+        .c-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+        .c-dot.rouge { background: var(--rouge); }
+        .c-dot.orange { background: var(--orange); }
+        .c-dot.vert { background: var(--vert); }
+        .c-name { flex: 1; font-size: 0.85rem; font-weight: 600; color: var(--texte); }
+        .c-badge { font-size: 0.68rem; font-weight: 700; padding: 2px 8px; border-radius: 20px; }
+        .c-badge.rouge { background: var(--rouge-bg); color: var(--rouge); border: 1px solid var(--rouge-bord); }
+        .c-badge.orange { background: var(--orange-bg); color: var(--orange); border: 1px solid var(--orange-bord); }
+        .c-badge.vert { background: var(--vert-bg); color: var(--vert); border: 1px solid var(--vert-bord); }
+
+        /* ===== STATS ===== */
+        .stats { padding: 80px 2rem; background: var(--blanc); border-top: 1px solid var(--border); }
+        .section-header { text-align: center; margin-bottom: 3rem; }
+        .section-tag { display: inline-block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--primaire); background: var(--accent-bg); border: 1px solid var(--accent-bord); padding: 4px 12px; border-radius: 50px; margin-bottom: 0.75rem; }
+        .section-title { font-size: clamp(1.6rem, 3vw, 2.2rem); font-weight: 800; color: var(--texte); letter-spacing: -0.02em; }
+        .section-sub { font-size: 0.95rem; color: var(--texte-2); margin-top: 0.5rem; }
+        .stats-grid { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: repeat(4,1fr); gap: 1.25rem; }
+        .stat-card { background: var(--blanc); border: 1px solid var(--border); border-radius: 16px; padding: 1.75rem 1.5rem; text-align: center; transition: all 0.3s; box-shadow: var(--shadow-sm); position: relative; overflow: hidden; }
+        .stat-card::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 3px; }
+        .stat-card.total::after { background: linear-gradient(90deg, var(--primaire), var(--accent)); }
+        .stat-card.rouge::after { background: var(--rouge); }
+        .stat-card.orange::after { background: var(--orange); }
+        .stat-card.vert::after { background: var(--vert); }
+        .stat-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-lg); border-color: #CBD5E1; }
+        .stat-icon { width: 52px; height: 52px; border-radius: 13px; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; font-size: 1.3rem; }
+        .stat-card.total .stat-icon { background: var(--accent-bg); color: var(--primaire); }
+        .stat-card.rouge .stat-icon { background: var(--rouge-bg); color: var(--rouge); }
+        .stat-card.orange .stat-icon { background: var(--orange-bg); color: var(--orange); }
+        .stat-card.vert .stat-icon { background: var(--vert-bg); color: var(--vert); }
+        .stat-number { font-size: 2.8rem; font-weight: 800; line-height: 1; margin-bottom: 0.3rem; }
+        .stat-card.total .stat-number { color: var(--primaire); }
+        .stat-card.rouge .stat-number { color: var(--rouge); }
+        .stat-card.orange .stat-number { color: var(--orange); }
+        .stat-card.vert .stat-number { color: var(--vert); }
+        .stat-label { font-size: 0.82rem; color: var(--texte-2); font-weight: 500; }
+
+        /* ===== LÉGENDE ===== */
+        .legende { padding: 0 2rem 80px; background: var(--blanc); }
+        .legende-grid { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: repeat(3,1fr); gap: 1.25rem; }
+        .legende-card { border-radius: 14px; padding: 1.5rem; display: flex; gap: 1rem; border: 1px solid; transition: all 0.3s; }
+        .legende-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+        .legende-card.rouge { background: var(--rouge-bg); border-color: var(--rouge-bord); }
+        .legende-card.orange { background: var(--orange-bg); border-color: var(--orange-bord); }
+        .legende-card.vert { background: var(--vert-bg); border-color: var(--vert-bord); }
+        .legende-icon { width: 42px; height: 42px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; }
+        .legende-card.rouge .legende-icon { background: rgba(220,38,38,0.12); color: var(--rouge); }
+        .legende-card.orange .legende-icon { background: rgba(234,88,12,0.12); color: var(--orange); }
+        .legende-card.vert .legende-icon { background: rgba(22,163,74,0.12); color: var(--vert); }
+        .legende-body h4 { font-weight: 700; font-size: 0.9rem; margin-bottom: 0.35rem; }
+        .legende-card.rouge .legende-body h4 { color: var(--rouge); }
+        .legende-card.orange .legende-body h4 { color: var(--orange); }
+        .legende-card.vert .legende-body h4 { color: var(--vert); }
+        .legende-body p { font-size: 0.8rem; color: var(--texte-2); line-height: 1.6; }
+
+        /* ===== FEATURES ===== */
+        .features { padding: 80px 2rem; background: var(--bg); border-top: 1px solid var(--border); }
+        .features-grid { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: repeat(4,1fr); gap: 1.25rem; }
+        .feature-card { background: var(--blanc); border: 1px solid var(--border); border-radius: 16px; padding: 1.75rem; transition: all 0.3s; box-shadow: var(--shadow-sm); }
+        .feature-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-lg); border-color: #CBD5E1; }
+        .feature-icon { width: 50px; height: 50px; border-radius: 13px; background: var(--accent-bg); color: var(--primaire); display: flex; align-items: center; justify-content: center; font-size: 1.2rem; margin-bottom: 1.1rem; transition: all 0.3s; }
+        .feature-card:hover .feature-icon { background: var(--primaire); color: white; }
+        .feature-card h3 { font-weight: 700; font-size: 0.95rem; color: var(--texte); margin-bottom: 0.5rem; }
+        .feature-card p { font-size: 0.82rem; color: var(--texte-2); line-height: 1.65; }
+
+        /* ===== CONTACT ===== */
+        #contact { padding: 80px 2rem; background: var(--blanc); border-top: 1px solid var(--border); }
+        .contact-wrapper { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 1fr 2fr; gap: 2rem; }
+        .contact-cards { display: flex; flex-direction: column; gap: 0.75rem; }
+        .contact-card { background: var(--blanc); border: 1px solid var(--border); border-radius: 13px; padding: 1.1rem 1.25rem; display: flex; align-items: center; gap: 1rem; transition: all 0.25s; box-shadow: var(--shadow-sm); }
+        .contact-card:hover { border-color: var(--primaire); transform: translateX(4px); box-shadow: var(--shadow-md); }
+        .cc-icon { width: 42px; height: 42px; border-radius: 10px; background: var(--accent-bg); color: var(--primaire); display: flex; align-items: center; justify-content: center; font-size: 1rem; flex-shrink: 0; }
+        .cc-label { font-size: 0.72rem; color: var(--texte-3); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 2px; font-weight: 500; }
+        .cc-val { font-size: 0.9rem; font-weight: 600; color: var(--texte); }
+        .hopitaux-box { background: var(--blanc); border: 1px solid var(--border); border-radius: 16px; padding: 1.75rem; box-shadow: var(--shadow-sm); }
+        .hopitaux-box h3 { font-weight: 800; font-size: 1rem; color: var(--texte); margin-bottom: 1.25rem; display: flex; align-items: center; gap: 8px; }
+        .hopitaux-box h3 i { color: var(--primaire); }
+        .hop-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 0.75rem; }
+        .hop-card { background: var(--bg); border: 1px solid var(--border); border-radius: 11px; padding: 1rem; transition: all 0.25s; }
+        .hop-card:hover { background: var(--accent-bg); border-color: var(--accent-bord); box-shadow: var(--shadow-sm); }
+        .hop-name { font-weight: 700; font-size: 0.83rem; color: var(--texte); margin-bottom: 3px; }
+        .hop-commune { font-size: 0.73rem; color: var(--texte-3); margin-bottom: 7px; }
+        .hop-tel { display: inline-flex; align-items: center; gap: 5px; font-size: 0.78rem; color: var(--primaire); text-decoration: none; font-weight: 600; background: var(--accent-bg); border: 1px solid var(--accent-bord); padding: 3px 9px; border-radius: 20px; transition: all 0.2s; }
+        .hop-tel:hover { background: var(--primaire); color: white; border-color: transparent; }
+
+        /* Alert */
+        .alert-banner { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(120px); z-index: 9999; background: var(--blanc); border: 1.5px solid var(--rouge-bord); border-left: 4px solid var(--rouge); border-radius: 14px; padding: 1rem 1.5rem; display: flex; align-items: center; gap: 12px; box-shadow: var(--shadow-lg); min-width: 340px; max-width: 90vw; transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1); }
+        .alert-banner.show { transform: translateX(-50%) translateY(0); }
+        .ab-icon { width: 40px; height: 40px; border-radius: 10px; background: var(--rouge-bg); color: var(--rouge); display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; }
+        .ab-text strong { display: block; font-size: 0.88rem; color: var(--texte); margin-bottom: 2px; }
+        .ab-text span { font-size: 0.78rem; color: var(--texte-2); }
+        .ab-close { margin-left: auto; background: none; border: none; color: var(--texte-3); cursor: pointer; font-size: 1rem; padding: 4px; transition: color 0.2s; }
+        .ab-close:hover { color: var(--texte); }
+
+        /* FAB */
+        .surv-fab { position: fixed; bottom: 24px; right: 24px; z-index: 999; display: flex; align-items: center; gap: 8px; padding: 12px 20px; background: var(--blanc); border: 1.5px solid var(--border); border-radius: 50px; color: var(--texte-2); font-size: 0.83rem; font-weight: 600; cursor: pointer; box-shadow: var(--shadow-md); transition: all 0.3s; font-family: 'Plus Jakarta Sans', sans-serif; }
+        .surv-fab:hover { background: var(--primaire); color: white; border-color: transparent; box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+        .surv-fab.active { background: var(--rouge-bg); border-color: var(--rouge-bord); color: var(--rouge); }
+        .surv-fab.active:hover { background: var(--rouge); color: white; border-color: transparent; }
+
+        /* ===== FOOTER ===== */
+        footer { background: #0F172A; color: #CBD5E1; padding: 60px 2rem 0; }
+        .footer-grid { max-width: 1100px; margin: 0 auto; display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 3rem; padding-bottom: 3rem; }
+        .footer-brand p { font-size: 0.83rem; color: #94A3B8; line-height: 1.7; margin-top: 0.9rem; max-width: 240px; }
+        .footer-col h5 { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: #64748B; margin-bottom: 1rem; font-weight: 700; }
+        .footer-col ul { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; }
+        .footer-col a { font-size: 0.83rem; color: #94A3B8; text-decoration: none; transition: color 0.2s; }
+        .footer-col a:hover { color: white; }
+        .footer-bottom { border-top: 1px solid rgba(255,255,255,0.06); padding: 1.25rem 0; text-align: center; font-size: 0.78rem; color: #475569; max-width: 1100px; margin: 0 auto; }
+
+        /* Reveal */
+        .reveal { opacity: 0; transform: translateY(24px); transition: opacity 0.55s ease, transform 0.55s ease; }
+        .reveal.visible { opacity: 1; transform: translateY(0); }
+
+        /* Mobile */
+        @media (max-width: 1024px) {
+            .stats-grid { grid-template-columns: repeat(2,1fr); }
+            .features-grid { grid-template-columns: repeat(2,1fr); }
+            .footer-grid { grid-template-columns: 1fr 1fr; gap: 2rem; }
+        }
+        @media (max-width: 768px) {
+            .hamburger { display: flex; }
+            .nav-menu { position: fixed; top: 68px; left: 0; right: 0; background: var(--blanc); border-bottom: 1px solid var(--border); flex-direction: column; padding: 1rem; transform: translateY(-110%); transition: transform 0.3s; box-shadow: var(--shadow-md); }
+            .nav-menu.open { transform: translateY(0); }
+            .nav-menu a { padding: 11px 14px; width: 100%; }
+            .hero-inner { grid-template-columns: 1fr; gap: 2.5rem; }
+            .hero-panel { display: none; }
+            .legende-grid { grid-template-columns: 1fr; }
+            .contact-wrapper { grid-template-columns: 1fr; }
+            .hop-grid { grid-template-columns: 1fr; }
+            .footer-grid { grid-template-columns: 1fr; gap: 1.5rem; }
+            .stats-grid { grid-template-columns: repeat(2,1fr); }
+            .features-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar" id="navbar">
+        <a href="index.html" class="logo">
+            <div class="logo-icon"><i class="fas fa-heartbeat"></i></div>
+            <span class="logo-text">Santé<span>Abidjan</span></span>
+        </a>
+        <ul class="nav-menu" id="nav-menu">
+            <li><a href="index.html" class="active"><i class="fas fa-home"></i> Accueil</a></li>
+            <li><a href="carte.html"><i class="fas fa-map"></i> Carte</a></li>
+            <li><a href="#statistiques"><i class="fas fa-chart-bar"></i> Statistiques</a></li>
+            <li><a href="#contact"><i class="fas fa-envelope"></i> Contact</a></li>
+            <li><a href="carte.html" class="nav-cta"><i class="fas fa-map-marked-alt"></i> Voir la carte</a></li>
+        </ul>
+        <div class="hamburger" id="hamburger"><span></span><span></span><span></span></div>
+    </nav>
+
+    <section class="hero">
+        <div class="hero-inner">
+            <div>
+                <div class="hero-badge"><span class="dot"></span> Surveillance en temps réel</div>
+                <h1 class="hero-title">Protégez Abidjan<br><span class="blue">ensemble</span></h1>
+                <p class="hero-sub">Suivez en temps réel l'état sanitaire des 13 communes d'Abidjan. Recevez des alertes de proximité et contribuez à la surveillance épidémiologique de votre ville.</p>
+                <div class="hero-actions">
+                    <a href="carte.html" class="btn-primary"><i class="fas fa-map-marked-alt"></i> Explorer la carte</a>
+                    <a href="#statistiques" class="btn-secondary"><i class="fas fa-chart-bar"></i> Voir les stats</a>
+                </div>
+            </div>
+            <div>
+                <div class="hero-panel">
+                    <div class="panel-header">
+                        <h3>État des communes</h3>
+                        <div class="live-pill"><span class="dot"></span> EN DIRECT</div>
+                    </div>
+                    <div class="commune-list-hero">
+                        <div class="commune-row"><span class="c-dot rouge"></span><span class="c-name">Abobo</span><span class="c-badge rouge">Infectée</span></div>
+                        <div class="commune-row"><span class="c-dot rouge"></span><span class="c-name">Yopougon</span><span class="c-badge rouge">Infectée</span></div>
+                        <div class="commune-row"><span class="c-dot rouge"></span><span class="c-name">Attécoubé</span><span class="c-badge rouge">Infectée</span></div>
+                        <div class="commune-row"><span class="c-dot orange"></span><span class="c-name">Plateau</span><span class="c-badge orange">Surveillée</span></div>
+                        <div class="commune-row"><span class="c-dot orange"></span><span class="c-name">Adjamé</span><span class="c-badge orange">Surveillée</span></div>
+                        <div class="commune-row"><span class="c-dot vert"></span><span class="c-name">Cocody</span><span class="c-badge vert">Saine</span></div>
+                        <div class="commune-row"><span class="c-dot vert"></span><span class="c-name">Marcory</span><span class="c-badge vert">Saine</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="statistiques" class="stats">
+        <div class="section-header reveal">
+            <span class="section-tag">Vue d'ensemble</span>
+            <h2 class="section-title">Situation actuelle</h2>
+            <p class="section-sub">Données mises à jour en continu par les équipes de surveillance</p>
+        </div>
+        <div class="stats-grid">
+            <div class="stat-card total reveal"><div class="stat-icon"><i class="fas fa-city"></i></div><div class="stat-number">13</div><div class="stat-label">Communes surveillées</div></div>
+            <div class="stat-card rouge reveal"><div class="stat-icon"><i class="fas fa-virus"></i></div><div class="stat-number" id="zones-rouges">4</div><div class="stat-label">Zones infectées</div></div>
+            <div class="stat-card orange reveal"><div class="stat-icon"><i class="fas fa-exclamation-triangle"></i></div><div class="stat-number" id="zones-oranges">4</div><div class="stat-label">Zones à risque</div></div>
+            <div class="stat-card vert reveal"><div class="stat-icon"><i class="fas fa-shield-alt"></i></div><div class="stat-number" id="zones-vertes">5</div><div class="stat-label">Zones saines</div></div>
+        </div>
+    </section>
+
+    <section class="legende">
+        <div class="section-header reveal">
+            <span class="section-tag">Codes couleur</span>
+            <h2 class="section-title">Comprendre les alertes</h2>
+        </div>
+        <div class="legende-grid">
+            <div class="legende-card rouge reveal"><div class="legende-icon"><i class="fas fa-biohazard"></i></div><div class="legende-body"><h4>Zone Rouge — Infectée</h4><p>Des cas confirmés ont été détectés. Circulation active. Évitez ces zones et respectez strictement les mesures barrières.</p></div></div>
+            <div class="legende-card orange reveal"><div class="legende-icon"><i class="fas fa-eye"></i></div><div class="legende-body"><h4>Zone Orange — Surveillée</h4><p>Des cas suspects ont été signalés. La zone est sous surveillance renforcée. Restez vigilant et signalez tout symptôme.</p></div></div>
+            <div class="legende-card vert reveal"><div class="legende-icon"><i class="fas fa-check-circle"></i></div><div class="legende-body"><h4>Zone Verte — Saine</h4><p>Aucun cas détecté. La situation est sous contrôle. Maintenez les gestes barrières pour préserver cet état.</p></div></div>
+        </div>
+    </section>
+
+    <section class="features">
+        <div class="section-header reveal">
+            <span class="section-tag">Fonctionnalités</span>
+            <h2 class="section-title">Une plateforme complète</h2>
+        </div>
+        <div class="features-grid">
+            <div class="feature-card reveal"><div class="feature-icon"><i class="fas fa-map-marked-alt"></i></div><h3>Carte interactive</h3><p>Visualisez les 13 communes avec code couleur en temps réel selon le niveau d'infection.</p></div>
+            <div class="feature-card reveal"><div class="feature-icon"><i class="fas fa-bell"></i></div><h3>Alertes de proximité</h3><p>Recevez automatiquement une notification dès que vous approchez d'une zone infectée.</p></div>
+            <div class="feature-card reveal"><div class="feature-icon"><i class="fas fa-chart-line"></i></div><h3>Statistiques détaillées</h3><p>Suivez l'évolution de la situation épidémiologique commune par commune.</p></div>
+            <div class="feature-card reveal"><div class="feature-icon"><i class="fas fa-flag"></i></div><h3>Signalement citoyen</h3><p>Signalez des cas suspects directement aux autorités sanitaires en quelques secondes.</p></div>
+        </div>
+    </section>
+
+    <section id="contact" style="padding:80px 2rem; background:var(--bg); border-top:1px solid var(--border);">
+        <div class="section-header reveal">
+            <span class="section-tag">Assistance</span>
+            <h2 class="section-title">Contacts & Urgences</h2>
+            <p class="section-sub">Hôpitaux et services d'urgence disponibles à Abidjan</p>
+        </div>
+        <div class="contact-wrapper">
+            <div class="contact-cards reveal">
+                <div class="contact-card"><div class="cc-icon"><i class="fas fa-phone"></i></div><div><div class="cc-label">Urgences sanitaires</div><div class="cc-val">+225 01 03 49 39 17</div></div></div>
+                <div class="contact-card"><div class="cc-icon"><i class="fas fa-envelope"></i></div><div><div class="cc-label">Email</div><div class="cc-val">contact@santeabidjan.ci</div></div></div>
+                <div class="contact-card"><div class="cc-icon"><i class="fas fa-ambulance"></i></div><div><div class="cc-label">SAMU Côte d'Ivoire</div><div class="cc-val">185</div></div></div>
+                <div class="contact-card"><div class="cc-icon"><i class="fas fa-shield-virus"></i></div><div><div class="cc-label">Numéro Épidémies</div><div class="cc-val">+225 27 20 21 90 90</div></div></div>
+                <div class="contact-card"><div class="cc-icon"><i class="fas fa-fire"></i></div><div><div class="cc-label">Pompiers</div><div class="cc-val">180</div></div></div>
+                <div class="contact-card"><div class="cc-icon"><i class="fas fa-user-shield"></i></div><div><div class="cc-label">Police secours</div><div class="cc-val">111</div></div></div>
+            </div>
+            <div class="hopitaux-box reveal">
+                <h3><i class="fas fa-hospital-alt"></i> Hôpitaux d'Abidjan</h3>
+                <div class="hop-grid">
+                    <div class="hop-card"><div class="hop-name">CHU de Cocody</div><div class="hop-commune"><i class="fas fa-map-pin"></i> Cocody</div><a href="tel:+22527220484" class="hop-tel"><i class="fas fa-phone"></i> +225 27 22 04 84 00</a></div>
+                    <div class="hop-card"><div class="hop-name">CHU de Treichville</div><div class="hop-commune"><i class="fas fa-map-pin"></i> Treichville</div><a href="tel:+22527212211" class="hop-tel"><i class="fas fa-phone"></i> +225 27 21 22 11 44</a></div>
+                    <div class="hop-card"><div class="hop-name">CHU de Yopougon</div><div class="hop-commune"><i class="fas fa-map-pin"></i> Yopougon</div><a href="tel:+22527455050" class="hop-tel"><i class="fas fa-phone"></i> +225 27 45 50 50 00</a></div>
+                    <div class="hop-card"><div class="hop-name">Polyclinique Ste Anne-Marie</div><div class="hop-commune"><i class="fas fa-map-pin"></i> Cocody</div><a href="tel:+22527220570" class="hop-tel"><i class="fas fa-phone"></i> +225 27 22 05 70 00</a></div>
+                    <div class="hop-card"><div class="hop-name">Clinique Avicenne</div><div class="hop-commune"><i class="fas fa-map-pin"></i> Marcory</div><a href="tel:+22527213345" class="hop-tel"><i class="fas fa-phone"></i> +225 27 21 33 45 00</a></div>
+                    <div class="hop-card"><div class="hop-name">Institut National d'Hygiène</div><div class="hop-commune"><i class="fas fa-map-pin"></i> Adjamé</div><a href="tel:+22527201536" class="hop-tel"><i class="fas fa-phone"></i> +225 27 20 15 36 00</a></div>
+                    <div class="hop-card"><div class="hop-name">Hôpital Général d'Abobo</div><div class="hop-commune"><i class="fas fa-map-pin"></i> Abobo</div><a href="tel:+22527383838" class="hop-tel"><i class="fas fa-phone"></i> +225 27 38 38 38 00</a></div>
+                    <div class="hop-card"><div class="hop-name">Hôpital de Koumassi</div><div class="hop-commune"><i class="fas fa-map-pin"></i> Koumassi</div><a href="tel:+22527352525" class="hop-tel"><i class="fas fa-phone"></i> +225 27 35 25 25 00</a></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="footer-grid">
+            <div class="footer-brand">
+                <a href="index.html" class="logo">
+                    <div class="logo-icon"><i class="fas fa-heartbeat"></i></div>
+                    <span class="logo-text" style="color:white;">Santé<span style="color:#60A5FA">Abidjan</span></span>
+                </a>
+                <p>Plateforme officielle de surveillance épidémiologique des 13 communes d'Abidjan.</p>
+            </div>
+            <div class="footer-col"><h5>Navigation</h5><ul><li><a href="index.html">Accueil</a></li><li><a href="carte.html">Carte interactive</a></li><li><a href="#statistiques">Statistiques</a></li><li><a href="#contact">Contact</a></li></ul></div>
+            <div class="footer-col"><h5>Urgences</h5><ul><li><a href="tel:185">SAMU — 185</a></li><li><a href="tel:180">Pompiers — 180</a></li><li><a href="tel:111">Police — 111</a></li><li><a href="tel:+22527202190">Épidémies — 27 20 21 90 90</a></li></ul></div>
+            <div class="footer-col"><h5>Contact</h5><ul><li><a href="tel:+22501034939">+225 01 03 49 39 17</a></li><li><a href="mailto:contact@santeabidjan.ci">contact@santeabidjan.ci</a></li></ul></div>
+        </div>
+        <div class="footer-bottom"><p>&copy; 2026 Santé Abidjan — Tous droits réservés</p></div>
+    </footer>
+
+    <div class="alert-banner" id="alert-banner">
+        <div class="ab-icon"><i class="fas fa-exclamation-triangle"></i></div>
+        <div class="ab-text"><strong id="ab-titre">⚠️ Zone infectée à proximité !</strong><span id="ab-desc">Vous approchez d'une zone à risque. Soyez prudent.</span></div>
+        <button class="ab-close" onclick="closeAlert()"><i class="fas fa-times"></i></button>
+    </div>
+
+    <button class="surv-fab" id="surv-fab">
+        <i class="fas fa-location-crosshairs"></i><span id="surv-fab-text">Activer l'alarme</span>
+    </button>
+
+    <script>
+        document.getElementById('hamburger').addEventListener('click', () => document.getElementById('nav-menu').classList.toggle('open'));
+        const obs = new IntersectionObserver(entries => entries.forEach((e,i) => { if(e.isIntersecting) setTimeout(()=>e.target.classList.add('visible'),i*70); }), {threshold:0.1});
+        document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
+
+        const zones=[{nom:'Abobo',lat:5.4200,lng:-4.0200,r:2.5},{nom:'Yopougon',lat:5.3500,lng:-4.0800,r:3.0},{nom:'Cocody',lat:5.3600,lng:-3.9900,r:2.0},{nom:'Attécoubé',lat:5.3300,lng:-4.0500,r:1.8}];
+        let watchId=null,active=false;
+        function hav(a,b,c,d){const R=6371,dL=(c-a)*Math.PI/180,dG=(d-b)*Math.PI/180,x=Math.sin(dL/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(dG/2)**2;return R*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));}
+        function check(lat,lng){for(const z of zones){const d=hav(lat,lng,z.lat,z.lng);if(d<=z.r+0.5){showAlert(z.nom,d);return;}}}
+        function showAlert(nom,dist){document.getElementById('ab-titre').textContent='⚠️ Zone infectée à proximité !';document.getElementById('ab-desc').textContent=`Vous êtes à ${dist.toFixed(1)} km de ${nom}. Restez vigilant.`;document.getElementById('alert-banner').classList.add('show');if('Notification'in window&&Notification.permission==='granted')new Notification('⚠️ Alerte sanitaire',{body:`Zone infectée à ${dist.toFixed(1)} km : ${nom}`});}
+        function closeAlert(){document.getElementById('alert-banner').classList.remove('show');}
+        document.getElementById('surv-fab').addEventListener('click',()=>{
+            if(!active){if('Notification'in window)Notification.requestPermission();if(navigator.geolocation){watchId=navigator.geolocation.watchPosition(p=>check(p.coords.latitude,p.coords.longitude),null,{enableHighAccuracy:true});active=true;document.getElementById('surv-fab-text').textContent="Désactiver l'alarme";document.getElementById('surv-fab').classList.add('active');}}
+            else{navigator.geolocation.clearWatch(watchId);active=false;document.getElementById('surv-fab-text').textContent="Activer l'alarme";document.getElementById('surv-fab').classList.remove('active');closeAlert();}
+        });
+    </script>
+</body>
+</html>
